@@ -44,8 +44,36 @@ if ($action === 'submit_review') {
         exit;
     }
     
-    $sql = "INSERT INTO reviews (restaurant_id, user_id, order_id, rating, comment, rating_food_quality, rating_delivery_speed, rating_packaging, quick_tags) 
-            VALUES ($restaurant_id, $user_id, $order_id, $rating, '$comment', $rating_food_sql, $rating_speed_sql, $rating_pack_sql, $quick_tags_sql)";
+    // Handle photo uploads
+    $photo_urls = [];
+    if (!empty($_FILES['photos']['name'][0])) {
+        $upload_dir = '../uploads/reviews/';
+        if (!is_dir($upload_dir)) {
+            mkdir($upload_dir, 0755, true);
+        }
+        $allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+        $max_size = 10 * 1024 * 1024; // 10 MB
+        $max_photos = 5;
+        
+        $count = min(count($_FILES['photos']['name']), $max_photos);
+        for ($i = 0; $i < $count; $i++) {
+            if ($_FILES['photos']['error'][$i] !== UPLOAD_ERR_OK) continue;
+            if (!in_array($_FILES['photos']['type'][$i], $allowed_types)) continue;
+            if ($_FILES['photos']['size'][$i] > $max_size) continue;
+            
+            $ext = pathinfo($_FILES['photos']['name'][$i], PATHINFO_EXTENSION);
+            $filename = 'review_' . $order_id . '_' . uniqid() . '.' . $ext;
+            $dest = $upload_dir . $filename;
+            
+            if (move_uploaded_file($_FILES['photos']['tmp_name'][$i], $dest)) {
+                $photo_urls[] = 'uploads/reviews/' . $filename;
+            }
+        }
+    }
+    $photo_urls_sql = !empty($photo_urls) ? "'" . mysqli_real_escape_string($conn, json_encode($photo_urls)) . "'" : 'NULL';
+
+    $sql = "INSERT INTO reviews (restaurant_id, user_id, order_id, rating, comment, rating_food_quality, rating_delivery_speed, rating_packaging, quick_tags, photo_urls) 
+            VALUES ($restaurant_id, $user_id, $order_id, $rating, '$comment', $rating_food_sql, $rating_speed_sql, $rating_pack_sql, $quick_tags_sql, $photo_urls_sql)";
     if (mysqli_query($conn, $sql)) {
         // Update restaurant rating
         $resCount = mysqli_query($conn, "SELECT AVG(rating) as avg, COUNT(*) as cnt FROM reviews WHERE restaurant_id = $restaurant_id");

@@ -553,6 +553,14 @@ if ($resOrders) {
     fd.append('rating_pack', catRatings.pack);
     fd.append('quick_tags', JSON.stringify(tags));
     
+    // Append photo files
+    const photoInput = document.getElementById('photo-input');
+    if (photoInput.files.length > 0) {
+      for (let i = 0; i < photoInput.files.length; i++) {
+        fd.append('photos[]', photoInput.files[i]);
+      }
+    }
+    
     fetch('../api/review-action.php', { method: 'POST', body: fd })
       .then(r=>r.json()).then(res=>{
         if(res.success) {

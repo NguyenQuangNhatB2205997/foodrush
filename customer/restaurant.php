@@ -394,6 +394,21 @@ $total_reviews = intval($review_summary['total'] ?? 0);
               <?php endif; ?>
             </div>
             <?php endif; ?>
+
+            <?php
+              $review_photos = !empty($rv['photo_urls']) ? json_decode($rv['photo_urls'], true) : [];
+              if (!empty($review_photos) && is_array($review_photos)):
+            ?>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <?php foreach ($review_photos as $photo_url):
+                $photo_src = (strpos($photo_url, 'http') === 0) ? $photo_url : '../' . ltrim($photo_url, './');
+              ?>
+              <img src="<?php echo htmlspecialchars($photo_src); ?>" alt="Review photo"
+                   class="w-20 h-20 rounded-xl object-cover cursor-pointer border-2 border-gray-100 hover:border-primary hover:shadow-md transition-all"
+                   onclick="openPhotoLightbox('<?php echo htmlspecialchars($photo_src); ?>')" />
+              <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
             
             <?php if (!empty($rv['merchant_reply'])): ?>
             <div class="mt-4 bg-[#F8F9FA] rounded-xl p-4 border border-gray-100 relative">
@@ -728,7 +743,27 @@ $total_reviews = intval($review_summary['total'] ?? 0);
   document.getElementById('cart-toggle-btn').addEventListener('click', () => {
     document.querySelector('.cart-panel').scrollIntoView({ behavior: 'smooth' });
   });
+
+  // Photo lightbox
+  function openPhotoLightbox(src) {
+    const lb = document.getElementById('photo-lightbox');
+    document.getElementById('lightbox-img').src = src;
+    lb.classList.add('open');
+  }
+  function closePhotoLightbox() {
+    document.getElementById('photo-lightbox').classList.remove('open');
+  }
 </script>
+
+<!-- Photo Lightbox Modal -->
+<div id="photo-lightbox" class="modal-overlay" onclick="closePhotoLightbox()" style="z-index:9999">
+  <div class="flex items-center justify-center w-full h-full p-4" onclick="event.stopPropagation()">
+    <button onclick="closePhotoLightbox()" class="absolute top-4 right-4 w-10 h-10 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition z-50">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Review photo" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+</div>
 
 <!-- ==================== MOBILE BOTTOM NAV ==================== -->
 <nav class="bottom-nav">
